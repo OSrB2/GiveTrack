@@ -1,4 +1,3 @@
-import { en } from 'zod/locales';
 import { pool } from '../config/database.js';
 
 export async function createCampaign(name: string, description: string, 
@@ -61,6 +60,8 @@ export async function updateCampaign(
         end_date = $5,
         updated_at = NOW()
     WHERE id = $6
+      AND deleted_at IS NULL
+    RETURNING *
     `,
     [name, description, goal, start_date, end_date, id]
   );
