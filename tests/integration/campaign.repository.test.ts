@@ -51,6 +51,8 @@ describe('Campaign Repository', () => {
 
     const campaigns = await getAllCampaigns(1, 10);
 
+    expect(campaigns.length).toBeGreaterThan(0);
+
     expect(campaigns).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
