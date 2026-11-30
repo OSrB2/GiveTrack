@@ -67,5 +67,3 @@ export async function updateCampaign(
   );
   return result.rows[0];
 }
-
-export async function deleteCampaign() {}
