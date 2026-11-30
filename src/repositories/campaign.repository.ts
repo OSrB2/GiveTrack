@@ -23,6 +23,7 @@ export async function getAllCampaigns(
   page: number,
   limit: number,
   name?: string,
+  status?: string,
 ) {
   const offset = (page - 1) * limit;
   const result = await pool.query(
@@ -30,11 +31,12 @@ export async function getAllCampaigns(
     SELECT * FROM campaigns
     WHERE deleted_at is NULL
     AND ($1::text IS NULL OR name ILIKE '%' || $1 || '%')
+    AND ($2::campaign_status IS NULL OR status = $2::campaign_status)
     ORDER BY created_at DESC
-    LIMIT $2
-    OFFSET $3
+    LIMIT $3
+    OFFSET $4
     `,
-    [name ?? null, limit, offset],
+    [name ?? null, status ?? null, limit, offset],
   );
   return result.rows;
 }
