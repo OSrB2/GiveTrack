@@ -5,6 +5,7 @@ import {
   findCampaignById,
   getAllCampaigns,
   updateCampaign,
+  deleteCampaign
 } from '../../src/repositories/campaign.repository';
 
 describe('Campaign Repository', () => {
@@ -114,4 +115,25 @@ describe('Campaign Repository', () => {
       }),
     );
   });
+
+  it('deve remover ruma campanha logicamente', async () => {
+    const createdCampaign = await createCampaign(
+      'Campanha Teste',
+      'Descrição da campanha teste',
+      1000,
+      new Date('2026-12-01'),
+      new Date('2026-12-30'),
+    );
+
+    const deletedCampaign = await deleteCampaign(createdCampaign.id);
+
+    expect(deletedCampaign).toEqual(
+      expect.objectContaining({
+        id: createdCampaign.id,
+        name: 'Campanha Teste',
+      }),
+    );
+
+    expect(deletedCampaign.deleted_at).not.toBeNull();
+  })
 });
