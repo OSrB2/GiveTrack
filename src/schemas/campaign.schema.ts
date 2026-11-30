@@ -6,4 +6,10 @@ export const createCampaignSchema = z.object({
   goal:z.number().min(1),
   start_date:z.coerce.date(),
   end_date:z.coerce.date(),
-});
+}).refine(
+  (data) => data.end_date > data.start_date,
+  {
+    message: 'A data de término deve ser posterior à data de início.',
+    path: ['end_date'],
+  },
+);
