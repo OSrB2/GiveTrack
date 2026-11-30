@@ -1,21 +1,30 @@
 import { pool } from '../config/database.js';
 
-export async function createCampaign(name: string, description: string, 
-  goal: number, start_date: Date, end_date: Date ) {
-    const result = await pool.query(
-      `
+export async function createCampaign(
+  name: string,
+  description: string,
+  goal: number,
+  start_date: Date,
+  end_date: Date,
+) {
+  const result = await pool.query(
+    `
       INSERT INTO campaigns (name, description, goal, start_date, end_date)
       VALUES ($1, $2, $3, $4, $5)
       RETURNING *
       `,
-      [name, description, goal, start_date, end_date],
-    );
+    [name, description, goal, start_date, end_date],
+  );
 
-    return result.rows[0];
+  return result.rows[0];
 }
 
-export async function getAllCampaigns(page: number, limit: number, name?: string) {
-  const offset = (page -1) * limit;
+export async function getAllCampaigns(
+  page: number,
+  limit: number,
+  name?: string,
+) {
+  const offset = (page - 1) * limit;
   const result = await pool.query(
     `
     SELECT * FROM campaigns
@@ -25,7 +34,7 @@ export async function getAllCampaigns(page: number, limit: number, name?: string
     LIMIT $2
     OFFSET $3
     `,
-    [name ?? null, limit, offset]
+    [name ?? null, limit, offset],
   );
   return result.rows;
 }
@@ -37,7 +46,7 @@ export async function findCampaignById(id: string) {
     WHERE id = $1
     AND deleted_at IS NULL
     `,
-    [id]
+    [id],
   );
   return result.rows[0];
 }
@@ -48,7 +57,7 @@ export async function updateCampaign(
   description: string,
   goal: number,
   start_date: Date,
-  end_date: Date
+  end_date: Date,
 ) {
   const result = await pool.query(
     `
@@ -63,7 +72,23 @@ export async function updateCampaign(
       AND deleted_at IS NULL
     RETURNING *
     `,
-    [name, description, goal, start_date, end_date, id]
+    [name, description, goal, start_date, end_date, id],
   );
+  return result.rows[0];
+}
+
+export async function deleteCampaign(id: string) {
+  const result = await pool.query(
+    `
+    UPDATE campaigns
+    SET deleted_at = NOW(),
+        updated_at = NOW()
+    WHERE id = $1
+      AND deleted_at IS NULL
+    RETURNING *
+    `,
+    [id],
+  );
+
   return result.rows[0];
 }
