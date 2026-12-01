@@ -1,3 +1,4 @@
+import { Pool, PoolClient } from 'pg';
 import { pool } from '../config/database.js';
 
 export async function createCampaign(
@@ -65,11 +66,11 @@ export async function updateCampaign(
     `
     UPDATE campaigns 
     SET name = $1,
-        description = $2,
-        goal = $3,
-        start_date = $4,
-        end_date = $5,
-        updated_at = NOW()
+      description = $2,
+      goal = $3,
+      start_date = $4,
+      end_date = $5,
+      updated_at = NOW()
     WHERE id = $6
       AND deleted_at IS NULL
     RETURNING *
@@ -79,12 +80,35 @@ export async function updateCampaign(
   return result.rows[0];
 }
 
+export async function addCollectedAmount(
+  id: string,
+  amount: number,
+  client: Pool | PoolClient = pool, //permite rodar dentro de uma transaction de doação.
+) {
+  const result = await client.query(
+    `
+    UPDATE campaigns
+    SET amount_collected = amount_collected + $1,
+      status = CASE
+        WHEN status = 'active' AND (amount_collected + $1) >= goal THEN 'goal_reached'::campaign_status
+        ELSE status
+      END,
+      updated_at = NOW()
+    WHERE id = $2
+      AND deleted_at IS NULL
+    RETURNING *
+    `,
+    [amount, id],
+  );
+  return result.rows[0];
+}
+
 export async function deleteCampaign(id: string) {
   const result = await pool.query(
     `
     UPDATE campaigns
     SET deleted_at = NOW(),
-        updated_at = NOW()
+      updated_at = NOW()
     WHERE id = $1
       AND deleted_at IS NULL
     RETURNING *
