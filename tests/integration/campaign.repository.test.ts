@@ -5,14 +5,15 @@ import {
   findCampaignById,
   getAllCampaigns,
   updateCampaign,
-  deleteCampaign
+  deleteCampaign,
+  addCollectedAmount
 } from '../../src/repositories/campaign.repository';
 
 describe('Campaign Repository', () => {
   afterEach(async () => {
     await pool.query(`
       DELETE FROM campaigns
-      WHERE name = 'Campanha Teste'
+      WHERE name LIKE 'Campanha%'
     `);
   });
 
@@ -114,6 +115,71 @@ describe('Campaign Repository', () => {
         description: 'Descrição Atualizada',
         goal: '2000.00',
         status: 'active',
+      }),
+    );
+  });
+
+  it('deve somar o valor arrecadado e manter status active quando abaixo da meta', async () => {
+    const createdCampaign = await createCampaign(
+      'Campanha Teste',
+      'Descrição da campanha teste',
+      1000,
+      new Date('2026-10-01'),
+      new Date('2027-01-31'),
+    );
+
+    const updatedCampaign = await addCollectedAmount(createdCampaign.id, 400);
+      expect(updatedCampaign).toEqual(
+        expect.objectContaining({
+          id: createdCampaign.id,
+          amount_collected: '400.00',
+          status: 'active',
+      }),
+    );
+  });
+
+  it('deve atualizar status para goal_reached quando atingir ou ultrapassar a meta', async () => {
+    const createdCampaign = await createCampaign(
+      'Campanha Teste',
+      'Descrição da campanha teste',
+      1000,
+      new Date('2026-10-01'),
+      new Date('2027-01-31'),
+    );
+
+    await addCollectedAmount(createdCampaign.id, 600);
+    const updatedCampaign = await addCollectedAmount(createdCampaign.id, 400 );
+
+    expect(updatedCampaign).toEqual(
+      expect.objectContaining({
+        id: createdCampaign.id,
+        amount_collected: '1000.00',
+        status: 'goal_reached',
+      }),
+    );
+  });
+
+  it('não deve alterar status para goal_reached se a campanha estiver closed', async () => {
+    const createdCampaign = await createCampaign(
+      'Campanha Teste',
+      'Descrição da campanha teste',
+      1000,
+      new Date('2026-10-01'),
+      new Date('2027-01-31'),
+    );
+
+    await pool.query(
+      `UPDATE campaigns SET status = 'closed'::campaign_status WHERE id = $1`,
+      [createdCampaign.id],
+    );
+
+    const updatedCampaign = await addCollectedAmount(createdCampaign.id, 600);
+
+    expect(updatedCampaign).toEqual(
+      expect.objectContaining({
+        id: createdCampaign.id,
+        amount_collected: '600.00',
+        status: 'closed',
       }),
     );
   });
