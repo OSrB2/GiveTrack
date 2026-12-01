@@ -80,6 +80,35 @@ export async function updateCampaign(
   return result.rows[0];
 }
 
+export async function countCampaigns(name?: string, status?: string) {
+  const result = await pool.query(
+    `
+    SELECT COUNT(*)::int AS total
+    FROM campaigns
+    WHERE deleted_at IS NULL
+      AND ($1::text IS NULL OR name ILIKE '%' || $1 || '%')
+      AND ($2::campaign_status IS NULL OR status = $2::campaign_status)
+    `,
+    [name ?? null, status ?? null],
+  );
+  return result.rows[0].total;
+}
+
+export async function updateCampaignStatus(id: string, status: string) {
+  const result = await pool.query(
+    `
+    UPDATE campaigns
+    SET status = $1::campaign_status,
+      updated_at = NOW()
+    WHERE id = $2
+      AND deleted_at IS NULL
+    RETURNING *
+    `,
+    [status, id],
+  );
+  return result.rows[0];
+}
+
 export async function addCollectedAmount(
   id: string,
   amount: number,
