@@ -103,6 +103,37 @@ export async function addCollectedAmount(
   return result.rows[0];
 }
 
+export async function closeExpiredCampaigns() {
+  const result = await pool.query(
+    `
+    UPDATE campaigns
+    SET status = 'closed'::campaign_status,
+      updated_at = NOW()
+    WHERE deleted_at IS NULL
+      AND status <> 'closed'::campaign_status
+      AND end_date < CURRENT_DATE
+    RETURNING *
+    `,
+  );
+  return result.rows;
+}
+
+export async function closeCampaign(id: string) {
+  const result = await pool.query(
+    `
+    UPDATE campaigns
+    SET status = 'closed'::campaign_status,
+      updated_at = NOW()
+    WHERE id = $1
+      AND deleted_at IS NULL
+      AND status <> 'closed'::campaign_status
+    RETURNING *
+    `,
+    [id],    
+  );
+  return result.rows[0];
+}
+
 export async function deleteCampaign(id: string) {
   const result = await pool.query(
     `
