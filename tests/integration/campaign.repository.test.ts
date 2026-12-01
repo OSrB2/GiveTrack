@@ -6,7 +6,9 @@ import {
   getAllCampaigns,
   updateCampaign,
   deleteCampaign,
-  addCollectedAmount
+  addCollectedAmount,
+  closeExpiredCampaigns,
+  closeCampaign
 } from '../../src/repositories/campaign.repository';
 
 describe('Campaign Repository', () => {
@@ -179,6 +181,57 @@ describe('Campaign Repository', () => {
       expect.objectContaining({
         id: createdCampaign.id,
         amount_collected: '600.00',
+        status: 'closed',
+      }),
+    );
+  });
+
+  it('deve encerrar todas as campanhas vencidas', async () => {
+    const expiredCampaign = await createCampaign(
+      'Campanha Vencida',
+      'Descrição teste',
+      1000,
+      new Date('2025-01-01'),
+      new Date('2025-01-10'), // já passou de CURRENT_DATE
+    );
+
+    const activeCampaign = await createCampaign(
+      'Campanha Vigente',
+      'Descrição teste',
+      1000,
+      new Date('2026-12-01'),
+      new Date('2027-12-30'), // Ainda vigente
+    );
+
+    const closedList = await closeExpiredCampaigns();
+
+    expect(closedList).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: expiredCampaign.id,
+          status: 'closed',
+        }),
+      ]),
+    );
+
+    const stillActive = await findCampaignById(activeCampaign.id);
+    expect(stillActive.status).toBe('active');
+  });
+
+  it('deve encerrar uma campanha específica pelo ID', async () => {
+    const campaign = await createCampaign(
+      'Campanha Ecerramento Pontual',
+      'Descrição teste',
+      1000,
+      new Date('2026-12-01'),
+      new Date('2026-12-30'),
+    );
+
+    const closed = await closeCampaign(campaign.id);
+
+    expect(closed).toEqual(
+      expect.objectContaining({
+        id: campaign.id,
         status: 'closed',
       }),
     );
